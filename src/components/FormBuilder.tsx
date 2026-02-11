@@ -7,7 +7,8 @@ import { PatternLibrary } from "./PatternLibrary";
 import { BuilderCanvas } from "./BuilderCanvas";
 import { LivePreview } from "./LivePreview";
 import { FieldEditor } from "./FieldEditor";
-import { FormSchema, FormField, Pattern } from "@/types";
+import { FormSchema, FormField, Pattern, FormPage } from "@/types";
+import { PageManager } from "./PageManager";
 import { patterns } from "@/data/patterns";
 
 export function FormBuilder() {
@@ -26,6 +27,7 @@ export function FormBuilder() {
 
   const [activePattern, setActivePattern] = useState<Pattern | null>(null);
   const [selectedField, setSelectedField] = useState<FormField | null>(null);
+  const [currentPageIndex, setCurrentPageIndex] = useState(0);
 
   const handleDragStart = (event: DragStartEvent) => {
     const pattern = patterns.find((p) => p.id === event.active.id);
@@ -46,18 +48,19 @@ export function FormBuilder() {
     if (!over) return;
 
     // Check if reordering fields within canvas
-    const activeField = formSchema.pages[0].fields.find((f) => f.id === active.id);
-    const overField = formSchema.pages[0].fields.find((f) => f.id === over.id);
+    const currentPage = formSchema.pages[currentPageIndex];
+    const activeField = currentPage.fields.find((f) => f.id === active.id);
+    const overField = currentPage.fields.find((f) => f.id === over.id);
 
     if (activeField && overField) {
       // Reorder fields
-      const oldIndex = formSchema.pages[0].fields.findIndex((f) => f.id === active.id);
-      const newIndex = formSchema.pages[0].fields.findIndex((f) => f.id === over.id);
+      const oldIndex = currentPage.fields.findIndex((f) => f.id === active.id);
+      const newIndex = currentPage.fields.findIndex((f) => f.id === over.id);
 
       setFormSchema((prev) => ({
         ...prev,
         pages: prev.pages.map((page, idx) =>
-          idx === 0
+          idx === currentPageIndex
             ? { ...page, fields: arrayMove(page.fields, oldIndex, newIndex) }
             : page
         ),
@@ -87,7 +90,7 @@ export function FormBuilder() {
       setFormSchema((prev) => ({
         ...prev,
         pages: prev.pages.map((page, idx) =>
-          idx === 0
+          idx === currentPageIndex
             ? { ...page, fields: [...page.fields, ...expandedFields] }
             : page
         ),
@@ -105,7 +108,7 @@ export function FormBuilder() {
       setFormSchema((prev) => ({
         ...prev,
         pages: prev.pages.map((page, idx) =>
-          idx === 0
+          idx === currentPageIndex
             ? { ...page, fields: [...page.fields, newField] }
             : page
         ),
@@ -116,36 +119,77 @@ export function FormBuilder() {
   const removeField = (fieldId: string) => {
     setFormSchema((prev) => ({
       ...prev,
-      pages: prev.pages.map((page) => ({
-        ...page,
-        fields: page.fields.filter((f) => f.id !== fieldId),
-      })),
+      pages: prev.pages.map((page, idx) =>
+        idx === currentPageIndex
+          ? { ...page, fields: page.fields.filter((f) => f.id !== fieldId) }
+          : page
+      ),
     }));
+    setSelectedField(null);
   };
 
   const clearForm = () => {
-    if (formSchema.pages[0].fields.length === 0) return;
-    if (confirm("Are you sure you want to clear all fields?")) {
+    const currentPage = formSchema.pages[currentPageIndex];
+    if (currentPage.fields.length === 0) return;
+    if (confirm("Are you sure you want to clear all fields on this page?")) {
       setFormSchema((prev) => ({
         ...prev,
-        pages: prev.pages.map((page) => ({
-          ...page,
-          fields: [],
-        })),
+        pages: prev.pages.map((page, idx) =>
+          idx === currentPageIndex
+            ? { ...page, fields: [] }
+            : page
+        ),
       }));
       setSelectedField(null);
     }
   };
 
+  const addPage = () => {
+    const newPage: FormPage = {
+      id: `page-${Date.now()}`,
+      title: `Page ${formSchema.pages.length + 1}`,
+      fields: [],
+    };
+    setFormSchema((prev) => ({
+      ...prev,
+      pages: [...prev.pages, newPage],
+    }));
+    setCurrentPageIndex(formSchema.pages.length);
+  };
+
+  const removePage = (index: number) => {
+    if (formSchema.pages.length === 1) return; // Can't remove last page
+    setFormSchema((prev) => ({
+      ...prev,
+      pages: prev.pages.filter((_, i) => i !== index),
+    }));
+    if (currentPageIndex >= index) {
+      setCurrentPageIndex(Math.max(0, currentPageIndex - 1));
+    }
+    setSelectedField(null);
+  };
+
+  const reorderPage = (fromIndex: number, toIndex: number) => {
+    setFormSchema((prev) => ({
+      ...prev,
+      pages: arrayMove(prev.pages, fromIndex, toIndex),
+    }));
+    setCurrentPageIndex(toIndex);
+  };
+
   const updateField = (fieldId: string, updates: Partial<FormField>) => {
     setFormSchema((prev) => ({
       ...prev,
-      pages: prev.pages.map((page) => ({
-        ...page,
-        fields: page.fields.map((f) =>
-          f.id === fieldId ? { ...f, ...updates } : f
-        ),
-      })),
+      pages: prev.pages.map((page, idx) =>
+        idx === currentPageIndex
+          ? {
+              ...page,
+              fields: page.fields.map((f) =>
+                f.id === fieldId ? { ...f, ...updates } : f
+              ),
+            }
+          : page
+      ),
     }));
     // Update selected field if it's the one being edited
     if (selectedField?.id === fieldId) {
@@ -171,7 +215,17 @@ export function FormBuilder() {
       onDragEnd={handleDragEnd}
       collisionDetection={closestCenter}
     >
-      <div className="grid grid-cols-12 gap-4 h-[calc(100vh-120px)]">
+      {/* Page Manager */}
+      <PageManager
+        pages={formSchema.pages}
+        currentPageIndex={currentPageIndex}
+        onPageChange={setCurrentPageIndex}
+        onAddPage={addPage}
+        onRemovePage={removePage}
+        onReorderPage={reorderPage}
+      />
+
+      <div className="grid grid-cols-12 gap-4 h-[calc(100vh-180px)]">
         {/* Pattern Library - Left Panel */}
         <div className="col-span-3">
           <PatternLibrary patterns={patterns} />
@@ -181,6 +235,7 @@ export function FormBuilder() {
         <div className={selectedField ? "col-span-4" : "col-span-5"}>
           <BuilderCanvas
             formSchema={formSchema}
+            currentPageIndex={currentPageIndex}
             onRemoveField={removeField}
             onExport={exportSchema}
             onClearForm={clearForm}
@@ -201,7 +256,11 @@ export function FormBuilder() {
 
         {/* Live Preview - Right Panel */}
         <div className={selectedField ? "col-span-3" : "col-span-4"}>
-          <LivePreview formSchema={formSchema} />
+          <LivePreview 
+            formSchema={formSchema}
+            currentPageIndex={currentPageIndex}
+            onPageChange={setCurrentPageIndex}
+          />
         </div>
       </div>
 

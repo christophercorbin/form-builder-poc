@@ -1,6 +1,11 @@
 "use client";
 
-import { FormBuilder } from "@/components/FormBuilder";
+import dynamic from "next/dynamic";
+
+const FormBuilder = dynamic(
+  () => import("@/components/FormBuilder").then((mod) => ({ default: mod.FormBuilder })),
+  { ssr: false }
+);
 
 export default function Home() {
   return (

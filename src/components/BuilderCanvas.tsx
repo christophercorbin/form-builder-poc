@@ -9,6 +9,7 @@ import { useState } from "react";
 
 interface BuilderCanvasProps {
   formSchema: FormSchema;
+  currentPageIndex: number;
   onRemoveField: (fieldId: string) => void;
   onExport: () => void;
   onClearForm: () => void;
@@ -86,14 +87,14 @@ function SortableField({ field, onRemove, onClick }: SortableFieldProps) {
   );
 }
 
-export function BuilderCanvas({ formSchema, onRemoveField, onExport, onClearForm, onFieldClick }: BuilderCanvasProps) {
+export function BuilderCanvas({ formSchema, currentPageIndex, onRemoveField, onExport, onClearForm, onFieldClick }: BuilderCanvasProps) {
   const { setNodeRef, isOver } = useDroppable({
     id: "builder-canvas",
   });
 
   const [copySuccess, setCopySuccess] = useState(false);
 
-  const currentPage = formSchema.pages[0];
+  const currentPage = formSchema.pages[currentPageIndex];
 
   const handleCopyJSON = async () => {
     const json = JSON.stringify(formSchema, null, 2);

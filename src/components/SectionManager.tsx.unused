@@ -1,0 +1,133 @@
+"use client";
+
+import { FormSection } from "@/types";
+import { Plus, Trash2, Edit2 } from "lucide-react";
+import { useState } from "react";
+
+interface SectionManagerProps {
+  sections: FormSection[];
+  onAddSection: () => void;
+  onRemoveSection: (sectionId: string) => void;
+  onUpdateSection: (sectionId: string, updates: Partial<FormSection>) => void;
+}
+
+export function SectionManager({
+  sections,
+  onAddSection,
+  onRemoveSection,
+  onUpdateSection,
+}: SectionManagerProps) {
+  const [editingSection, setEditingSection] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+
+  const startEdit = (section: FormSection) => {
+    setEditingSection(section.id);
+    setEditTitle(section.title);
+    setEditDescription(section.description || "");
+  };
+
+  const saveEdit = (sectionId: string) => {
+    onUpdateSection(sectionId, {
+      title: editTitle,
+      description: editDescription || undefined,
+    });
+    setEditingSection(null);
+  };
+
+  const cancelEdit = () => {
+    setEditingSection(null);
+    setEditTitle("");
+    setEditDescription("");
+  };
+
+  return (
+    <div className="space-y-2 mb-4">
+      {sections.map((section) => (
+        <div
+          key={section.id}
+          className="bg-gray-50 border border-gray-200 rounded-lg p-3"
+        >
+          {editingSection === section.id ? (
+            <div className="space-y-2">
+              <input
+                type="text"
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="Section title"
+              />
+              <input
+                type="text"
+                value={editDescription}
+                onChange={(e) => setEditDescription(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="Section description (optional)"
+              />
+              <div className="flex gap-2">
+                <button
+                  onClick={() => saveEdit(section.id)}
+                  className="px-3 py-1 text-sm bg-blue-600 text-white rounded hover:bg-blue-700"
+                >
+                  Save
+                </button>
+                <button
+                  onClick={cancelEdit}
+                  className="px-3 py-1 text-sm bg-gray-200 text-gray-700 rounded hover:bg-gray-300"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-start justify-between">
+              <div className="flex-1">
+                <h4 className="font-medium text-sm text-gray-900">
+                  {section.title}
+                </h4>
+                {section.description && (
+                  <p className="text-xs text-gray-500 mt-1">
+                    {section.description}
+                  </p>
+                )}
+                <p className="text-xs text-gray-400 mt-1">
+                  {section.fields.length} field{section.fields.length !== 1 ? "s" : ""}
+                </p>
+              </div>
+              <div className="flex gap-1">
+                <button
+                  onClick={() => startEdit(section)}
+                  className="p-1 text-gray-400 hover:text-blue-500 hover:bg-blue-50 rounded transition-colors"
+                  title="Edit section"
+                >
+                  <Edit2 className="w-3 h-3" />
+                </button>
+                {sections.length > 1 && (
+                  <button
+                    onClick={() => {
+                      if (confirm(`Remove section "${section.title}"?`)) {
+                        onRemoveSection(section.id);
+                      }
+                    }}
+                    className="p-1 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
+                    title="Remove section"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      ))}
+
+      <button
+        onClick={onAddSection}
+        className="w-full flex items-center justify-center gap-2 px-3 py-2 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors border-2 border-dashed border-gray-300"
+      >
+        <Plus className="w-4 h-4" />
+        Add Section
+      </button>
+    </div>
+  );
+}

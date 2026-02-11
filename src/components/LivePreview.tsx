@@ -1,19 +1,21 @@
 "use client";
 
 import { FormSchema } from "@/types";
-import { Monitor, Tablet, Smartphone } from "lucide-react";
+import { Monitor, Tablet, Smartphone, ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 
 type ViewMode = "desktop" | "tablet" | "mobile";
 
 interface LivePreviewProps {
   formSchema: FormSchema;
+  currentPageIndex: number;
+  onPageChange: (index: number) => void;
 }
 
-export function LivePreview({ formSchema }: LivePreviewProps) {
+export function LivePreview({ formSchema, currentPageIndex, onPageChange }: LivePreviewProps) {
   const [viewMode, setViewMode] = useState<ViewMode>("desktop");
 
-  const currentPage = formSchema.pages[0];
+  const currentPage = formSchema.pages[currentPageIndex];
 
   const getPreviewWidth = () => {
     switch (viewMode) {
@@ -74,6 +76,23 @@ export function LivePreview({ formSchema }: LivePreviewProps) {
       <div className="flex-1 bg-gray-100 rounded-lg p-4 overflow-y-auto">
         <div className={`mx-auto ${getPreviewWidth()}`}>
           <div className="bg-white rounded-lg shadow p-6">
+            {/* Progress Bar */}
+            {formSchema.pages.length > 1 && (
+              <div className="mb-6">
+                <div className="text-xs text-gray-500 mb-2">
+                  Page {currentPageIndex + 1} of {formSchema.pages.length}
+                </div>
+                <div className="w-full bg-gray-200 rounded-full h-2">
+                  <div
+                    className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                    style={{
+                      width: `${((currentPageIndex + 1) / formSchema.pages.length) * 100}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            )}
+
             <h1 className="text-2xl font-bold mb-2">{currentPage.title}</h1>
             {currentPage.description && (
               <p className="text-gray-600 mb-6">{currentPage.description}</p>
@@ -118,9 +137,34 @@ export function LivePreview({ formSchema }: LivePreviewProps) {
                   </div>
                 ))}
 
-                <button className="w-full mt-6 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium">
-                  Continue
-                </button>
+                {/* Navigation Buttons */}
+                <div className="flex justify-between items-center mt-6 pt-6 border-t border-gray-200">
+                  {currentPageIndex > 0 ? (
+                    <button
+                      onClick={() => onPageChange(currentPageIndex - 1)}
+                      className="flex items-center gap-2 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                      Previous
+                    </button>
+                  ) : (
+                    <div></div>
+                  )}
+                  
+                  {currentPageIndex < formSchema.pages.length - 1 ? (
+                    <button
+                      onClick={() => onPageChange(currentPageIndex + 1)}
+                      className="flex items-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium ml-auto"
+                    >
+                      Continue
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  ) : (
+                    <button className="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium ml-auto">
+                      Submit
+                    </button>
+                  )}
+                </div>
               </div>
             )}
           </div>

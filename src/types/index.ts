@@ -23,6 +23,18 @@ export interface Pattern {
   fields?: FormField[]; // For blocks: pre-configured fields
 }
 
+// Conditional logic types
+export interface Condition {
+  fieldId: string;
+  operator: "equals" | "notEquals" | "contains" | "notContains" | "greaterThan" | "lessThan" | "isEmpty" | "isNotEmpty";
+  value: string | number | boolean;
+}
+
+export interface ConditionalLogic {
+  conditions: Condition[];
+  logic: "AND" | "OR"; // How to combine multiple conditions
+}
+
 // Form field types
 export interface FormField {
   id: string;
@@ -39,6 +51,7 @@ export interface FormField {
     min?: number;
     max?: number;
   };
+  conditionalLogic?: ConditionalLogic; // Show/hide based on conditions
 }
 
 // Form page/section types
@@ -46,7 +59,7 @@ export interface FormPage {
   id: string;
   title: string;
   description?: string;
-  fields: FormField[];
+  fields: FormField[]; // Keep simple for now - we'll migrate to sections later
 }
 
 // Complete form schema
